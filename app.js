@@ -499,7 +499,7 @@ function bind() {
 
 async function main() {
   try {
-    const r = await fetch('data/offres.json', { cache: 'no-cache' });
+    const r = await fetch('data/offres.json?v=3', { cache: 'no-cache' });
     OFFRES = await r.json();
   } catch (e) { $('#count').textContent = 'Erreur de chargement des données'; return; }
   TOTAL = OFFRES.length;
