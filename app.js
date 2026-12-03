@@ -152,7 +152,7 @@ function openFiche(n, fly = true) {
     ${section('Attendus (missions, livrables)', o.att, true)}
     <details><summary>Axes de formation</summary><ul class="axes">${axes.map(a => `<li>${esc(a)}</li>`).join('')}</ul>${o.axd ? `<p class="txt">${esc(o.axd)}</p>` : ''}</details>
     ${section('Moyens mis à disposition', o.moy)}
-    <details><summary>Maître de stage et tuteur</summary><h4>Maître de stage</h4><p class="txt">${esc(o.maitre) || '—'}</p><h4>Tuteur de stage</h4><p class="txt">${esc(o.tuteur) || '—'}</p></details>
+    <details><summary>Maître de stage et tuteur</summary><p class="txt na">Fonctions seulement : les noms figurent dans GEFIRA.</p><h4>Maître de stage</h4><p class="txt">${esc(o.maitre) || '—'}</p><h4>Tuteur de stage</h4><p class="txt">${esc(o.tuteur) || '—'}</p></details>
     ${section('Accessibilité', o.access)}
     ${section('Commentaire pour les élèves', o.com)}
     <details><summary>Adresse</summary><p class="txt">${esc(o.adr)}${o.prec !== 'adresse (numéro)' ? `\n\nPosition approximative (${esc(o.prec)}).` : ''}</p></details>
@@ -511,7 +511,7 @@ function bind() {
 
 async function main() {
   try {
-    const r = await fetch('data/offres.json?v=4', { cache: 'no-cache' });
+    const r = await fetch('data/offres.json?v=5', { cache: 'no-cache' });
     OFFRES = await r.json();
   } catch (e) { $('#count').textContent = 'Erreur de chargement des données'; return; }
   TOTAL = OFFRES.length;
