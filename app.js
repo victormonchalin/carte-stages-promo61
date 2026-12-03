@@ -510,7 +510,7 @@ function bind() {
   $('#legbtn').addEventListener('click', () => { const o = $('#legbody').hidden; $('#legbody').hidden = !o; $('#legbtn').setAttribute('aria-expanded', o); });
 
   const body = $('#pbody');
-  body.addEventListener('click', e => {
+  const onPanelClick = e => {
     const t = e.target;
     let b;
     if ((b = t.closest('[data-add]'))) { e.stopPropagation(); return toggleCart(b.dataset.add); }
@@ -522,7 +522,9 @@ function bind() {
     if (t.closest('[data-stog]')) { statsAll = !statsAll; return renderStats(); }
     if ((b = t.closest('[data-open]'))) return openFiche(b.dataset.open);
     if ((b = t.closest('.row[data-n]'))) return openFiche(b.dataset.n);
-  });
+  };
+  body.addEventListener('click', onPanelClick);
+  $('#detail').addEventListener('click', onPanelClick);
   body.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-stog]')) { e.preventDefault(); statsAll = !statsAll; renderStats(); } });
   body.addEventListener('pointerdown', e => { const h = e.target.closest('.handle'); if (h) dragStart(e, h.closest('.ci')); });
   const list = $('#list');
@@ -533,7 +535,7 @@ function bind() {
 
 async function main() {
   try {
-    const r = await fetch('data/offres.json?v=7', { cache: 'no-cache' });
+    const r = await fetch('data/offres.json?v=8', { cache: 'no-cache' });
     OFFRES = await r.json();
   } catch (e) { $('#count').textContent = 'Erreur de chargement des données'; return; }
   TOTAL = OFFRES.length;
