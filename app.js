@@ -128,6 +128,7 @@ function section(title, body, open) {
 function openFiche(n, fly = true) {
   const o = BY.get(n); if (!o) return;
   ficheN = n;
+  if (popup) { popup.remove(); popup = null; }
   const ri = cart.indexOf(n);
   const tags = [
     [yes(o.permis), 'Permis B exigé', 'Sans permis'],
@@ -220,7 +221,7 @@ function dragStart(e, li) {
   e.preventDefault();
   const list = li.parentElement, sc = $('#pbody');
   const y0 = e.clientY, s0 = sc.scrollTop; let shift = 0, lastY = e.clientY, raf = 0;
-  li.classList.add('drag'); li.setPointerCapture(e.pointerId);
+  li.classList.add('drag'); try { li.setPointerCapture(e.pointerId); } catch (err) { }
   const gap = 6;
   const move = ev => {
     lastY = ev.clientY;
@@ -350,6 +351,17 @@ function initMap() {
 function showMulti(coord, ids) {
   if (popup) popup.remove();
   const os = ids.map(n => BY.get(n));
+  if (!isDesk()) {
+    ficheN = null;
+    const v = $('#v-fiche');
+    v.innerHTML = `<div class="fbar"><button class="back" data-back>← Retour</button><b style="font-size:13px">${os.length} offres à cette adresse</b></div><ul id="mlist">${os.map(o => `<li class="row" data-n="${o.n}"><span class="dot" style="--c:${ucol(o.univ)}"></span><div class="rmain"><div class="robj">${esc(o.objet)}</div><div class="rsub">${esc(o.struct)}</div><div class="rmeta">N° ${o.n} · ${esc(o.sig)}</div></div>${addBtn(o)}</li>`).join('')}</ul>`;
+    $$('.view').forEach(x => x.classList.toggle('on', x === v));
+    $('#pbody').scrollTop = 0;
+    if (snap === 0) setSnap(1);
+    map.getSource('sel').setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: coord }, properties: {} }] });
+    map.easeTo({ center: coord, padding: mapPad(), duration: 500 });
+    return;
+  }
   popup = new maplibregl.Popup({ offset: 14, maxWidth: '310px', focusAfterOpen: false })
     .setLngLat(coord)
     .setHTML(`<div class="pp"><h5>${os.length} offres à cette adresse</h5><div class="pl2">${os.map(o => `<button data-open="${o.n}"><span class="dot" style="--c:${ucol(o.univ)}"></span><span><b>${esc(o.objet)}</b><small>${esc(o.struct)} · N° ${o.n}</small></span></button>`).join('')}</div></div>`)
@@ -394,7 +406,7 @@ function initSheet() {
   head.addEventListener('pointermove', e => {
     if (!st) return;
     const dy = e.clientY - st.y;
-    if (!st.drag && Math.abs(dy) > 6) { st.drag = true; head.setPointerCapture(st.id); }
+    if (!st.drag && Math.abs(dy) > 6) { st.drag = true; try { head.setPointerCapture(st.id); } catch (e) { } }
     if (!st.drag) return;
     const now = performance.now(); st.v = (e.clientY - st.last) / Math.max(1, now - st.lt); st.last = e.clientY; st.lt = now;
     const h = Math.max(sheetH(0), Math.min(sheetH(2), st.h - dy));
@@ -499,7 +511,7 @@ function bind() {
 
 async function main() {
   try {
-    const r = await fetch('data/offres.json?v=3', { cache: 'no-cache' });
+    const r = await fetch('data/offres.json?v=4', { cache: 'no-cache' });
     OFFRES = await r.json();
   } catch (e) { $('#count').textContent = 'Erreur de chargement des données'; return; }
   TOTAL = OFFRES.length;
