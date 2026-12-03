@@ -293,7 +293,7 @@ function cartFC() {
 }
 function mapPad() {
   if (isDesk()) return { top: 60, bottom: 40, left: 40, right: 40 };
-  const vis = sheetH(snap), top = $('#topcore').getBoundingClientRect().bottom + 10;
+  const vis = sheetH(snap), top = $('#top').getBoundingClientRect().bottom + 10;
   return { top: Math.min(top, innerHeight * .4), bottom: Math.min(vis, innerHeight * .55) + 10, left: 30, right: 30 };
 }
 function initMap() {
@@ -307,7 +307,8 @@ function initMap() {
   });
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
-  map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributeurs OpenStreetMap</a>' }), 'bottom-right');
+  map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+  map.once('idle', () => { if (!isDesk()) $$('.maplibregl-ctrl-attrib').forEach(a => a.classList.remove('maplibregl-compact-show')); });
   if (isDesk()) map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
   const colorExpr = ['match', ['get', 'univ'], ...Object.entries(UNIV).flat(), '#64748b'];
   map.on('load', () => {
