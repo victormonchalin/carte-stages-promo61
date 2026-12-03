@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#ffffff">
+<title>Carte des offres de stage · promo 61</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="map" aria-label="Carte des offres de stage"></div>
+
+<div id="top">
+  <div id="brand"><span class="bdot"></span>Offres de stage · promo 61</div>
+  <div id="topcore">
+    <label class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Offre, structure, ville, n°…" autocomplete="off" enterkeyhint="search" aria-label="Rechercher">
+      <button id="qclear" type="button" aria-label="Effacer la recherche" hidden>×</button>
+    </label>
+    <div id="pills" class="hscroll" role="toolbar" aria-label="Filtres"></div>
+  </div>
+  <div id="zones" class="hscroll" role="toolbar" aria-label="Zones">
+    <button data-zone="all">Toutes</button>
+    <button data-zone="lyon">Lyon</button>
+    <button data-zone="paris">Paris</button>
+    <button data-zone="bfc">Dijon/Besançon</button>
+    <button id="infobtn" class="info" aria-label="Informations" hidden>ⓘ Infos</button>
+  </div>
+  <div id="banner" role="note">
+    <p><b>Données extraites de GEFIRA le 3/12/2026.</b> Vœux uniquement dans GEFIRA, avant le 13/12 minuit. Rappel DES : aucun contact avec les structures d'accueil. Outil non officiel, réalisé par un élève.</p>
+    <button id="bannerclose" type="button" aria-label="Replier le bandeau">×</button>
+  </div>
+</div>
+
+<aside id="panel" aria-label="Offres">
+  <div id="sheethead">
+    <div class="grip" aria-hidden="true"></div>
+    <div class="countline"><span id="count" aria-live="polite"></span><button id="clear" type="button" class="link" hidden>Effacer les filtres</button></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="list" aria-selected="true">Liste</button>
+      <button role="tab" data-tab="cart" aria-selected="false">Panier <span id="ncart" class="badge">0</span></button>
+      <button role="tab" data-tab="stats" aria-selected="false">Statistiques</button>
+    </div>
+  </div>
+  <div id="pbody">
+    <section id="v-list" class="view on">
+      <div class="sortbar"><span>Trier par</span>
+        <div class="seg" role="radiogroup" aria-label="Tri">
+          <button data-sort="ville" aria-checked="true" role="radio">Ville</button>
+          <button data-sort="min" aria-checked="false" role="radio">Ministère</button>
+          <button data-sort="univ" aria-checked="false" role="radio">Univers</button>
+        </div>
+      </div>
+      <ul id="list"></ul>
+    </section>
+    <section id="v-cart" class="view"></section>
+    <section id="v-stats" class="view"></section>
+    <section id="v-fiche" class="view"></section>
+  </div>
+</aside>
+
+<div id="legend">
+  <button id="legbtn" type="button" aria-expanded="false">Légende</button>
+  <div id="legbody" hidden></div>
+</div>
+
+<div id="pop" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
