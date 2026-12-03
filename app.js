@@ -31,6 +31,7 @@ const store = {
 };
 
 let OFFRES = [], BY = new Map(), filtered = [], TOTAL = 0;
+let savedScroll = 0;
 let cart = [], sortKey = 'ville', statsAll = true, tab = 'list', ficheN = null;
 let map, popup = null, mapReady = false, allBounds = null;
 const isDesk = () => window.matchMedia('(min-width:900px)').matches;
@@ -125,8 +126,10 @@ function section(title, body, open) {
   const t = String(body || '').trim();
   return `<details${open ? ' open' : ''}><summary>${title}</summary>${t ? `<p class="txt">${esc(t)}</p>` : '<p class="txt na">Non renseigné.</p>'}</details>`;
 }
+function rememberScroll() { if (!$('#v-fiche').classList.contains('on')) savedScroll = $('#pbody').scrollTop; }
 function openFiche(n, fly = true) {
   const o = BY.get(n); if (!o) return;
+  rememberScroll();
   ficheN = n;
   if (popup) { popup.remove(); popup = null; }
   const ri = cart.indexOf(n);
@@ -169,7 +172,7 @@ function openFiche(n, fly = true) {
 function closeFiche() {
   ficheN = null;
   if (mapReady) map.getSource('sel').setData(pointFC());
-  showTab(tab);
+  showTab(tab, true);
 }
 
 /* ---------------- Panier ---------------- */
@@ -264,14 +267,14 @@ function renderStats() {
 }
 
 /* ---------------- Onglets ---------------- */
-function showTab(t) {
+function showTab(t, restore = false) {
   tab = t; ficheN = null;
   if (mapReady) map.getSource('sel').setData(pointFC());
   $$('.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
   $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t));
   if (t === 'cart') renderCart();
   if (t === 'stats') renderStats();
-  $('#pbody').scrollTop = 0;
+  $('#pbody').scrollTop = restore ? savedScroll : 0;
 }
 
 /* ---------------- Carte ---------------- */
@@ -352,6 +355,7 @@ function showMulti(coord, ids) {
   if (popup) popup.remove();
   const os = ids.map(n => BY.get(n));
   if (!isDesk()) {
+    rememberScroll();
     ficheN = null;
     const v = $('#v-fiche');
     v.innerHTML = `<div class="fbar"><button class="back" data-back>← Retour</button><b style="font-size:13px">${os.length} offres à cette adresse</b></div><ul id="mlist">${os.map(o => `<li class="row" data-n="${o.n}"><span class="dot" style="--c:${ucol(o.univ)}"></span><div class="rmain"><div class="robj">${esc(o.objet)}</div><div class="rsub">${esc(o.struct)}</div><div class="rmeta">N° ${o.n} · ${esc(o.sig)}</div></div>${addBtn(o)}</li>`).join('')}</ul>`;
@@ -511,7 +515,7 @@ function bind() {
 
 async function main() {
   try {
-    const r = await fetch('data/offres.json?v=5', { cache: 'no-cache' });
+    const r = await fetch('data/offres.json?v=6', { cache: 'no-cache' });
     OFFRES = await r.json();
   } catch (e) { $('#count').textContent = 'Erreur de chargement des données'; return; }
   TOTAL = OFFRES.length;
