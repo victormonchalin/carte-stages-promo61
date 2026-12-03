@@ -68,6 +68,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
 #list,#mlist{list-style:none;margin:0;padding:0}
 .row{display:flex;gap:10px;align-items:flex-start;padding:11px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:10px;transition:background var(--t)}
 .row:hover,.row.hl{background:var(--soft)}
+.row.sel{background:var(--acc-soft);box-shadow:inset 3px 0 0 var(--acc)}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none;margin-top:6px;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--c)}
 .rmain{flex:1;min-width:0}
 .robj{font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -197,8 +198,17 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .maplibregl-ctrl-attrib{font-size:11px}
 
 /* ---------- Ordinateur ---------- */
+#detail{display:none}
 @media (min-width:900px){
+  :root{--detail:440px}
   #map{left:var(--panel)}
+  #detail{position:fixed;z-index:25;top:0;bottom:0;left:var(--panel);width:var(--detail);background:var(--bg);overflow-y:auto;overscroll-behavior:contain;border-left:1px solid var(--line);box-shadow:4px 0 24px rgba(15,23,42,.10)}
+  body.detail-open #detail{display:block}
+  #detail .view{display:block;padding:10px 18px 30px}
+  #detail .fbar{margin:-10px -18px 8px;top:0}
+  body.detail-open #map{left:calc(var(--panel) + var(--detail))}
+  body.detail-open #zones{left:calc(var(--panel) + var(--detail) + 14px)}
+  body.detail-open #legend{left:calc(var(--panel) + var(--detail) + 14px)}
   #panel{right:auto;width:var(--panel);height:100%;border-radius:0;transform:none!important;box-shadow:1px 0 0 var(--line),4px 0 24px rgba(15,23,42,.08)}
   #top{position:static;padding:16px 16px 0;pointer-events:auto;gap:10px}
   #brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;letter-spacing:-.01em}
@@ -218,4 +228,5 @@ button{cursor:pointer;background:none;border:0;padding:0}
   #legend{left:calc(var(--panel) + 14px);bottom:30px}
   .maplibregl-ctrl-bottom-right{bottom:0}
 }
+@media (min-width:900px) and (max-width:1279px){:root{--detail:380px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

@@ -114,7 +114,7 @@ function addBtn(o) {
 }
 function renderList() {
   const l = [...filtered].sort(sorters[sortKey]);
-  $('#list').innerHTML = l.length ? l.map(o => `<li class="row" data-n="${o.n}">
+  $('#list').innerHTML = l.length ? l.map(o => `<li class="row${o.n === ficheN && isDesk() ? ' sel' : ''}" data-n="${o.n}">
     <span class="dot" style="--c:${ucol(o.univ)}"></span>
     <div class="rmain"><div class="robj">${esc(o.objet)}</div><div class="rsub">${esc(o.struct)}</div>
     <div class="rmeta">${esc(o.ville)} (${esc(o.dcode)}) · ${esc(o.sig)}</div></div>${addBtn(o)}</li>`).join('')
@@ -141,7 +141,7 @@ function openFiche(n, fly = true) {
   ].map(([b, y, nn], i) => `<span class="tag ${b ? (i < 2 ? 'w' : 'y') : ''}">${b ? y : nn}</span>`).join('');
   const axes = o.axes.split('|').map(s => s.trim()).filter(Boolean);
   const v = $('#v-fiche');
-  v.innerHTML = `<div class="fbar"><button class="back" data-back>← Retour</button></div>
+  v.innerHTML = `<div class="fbar"><button class="back" data-back>${isDesk() ? '× Fermer' : '← Retour'}</button></div>
   <article class="fiche">
     <div class="fnum"><span class="dot" style="--c:${ucol(o.univ)}"></span>N° ${esc(o.n)} · ${esc(o.univ)}</div>
     <h2>${esc(o.objet)}</h2>
@@ -161,9 +161,18 @@ function openFiche(n, fly = true) {
     <details><summary>Adresse</summary><p class="txt">${esc(o.adr)}${o.prec !== 'adresse (numéro)' ? `\n\nPosition approximative (${esc(o.prec)}).` : ''}</p></details>
     <a class="gefira" href="${esc(o.url)}" target="_blank" rel="noopener">Ouvrir la fiche GEFIRA ↗ <small>(connexion requise)</small></a>
   </article>`;
-  $$('.view').forEach(x => x.classList.toggle('on', x === v));
-  $('#pbody').scrollTop = 0;
-  if (!isDesk() && snap === 0) setSnap(1);
+  if (isDesk()) {
+    v.classList.add('on'); $('#detail').scrollTop = 0;
+    const was = document.body.classList.contains('detail-open');
+    document.body.classList.add('detail-open');
+    $$('#list .row.sel').forEach(r => r.classList.remove('sel'));
+    const row = $(`#list .row[data-n="${n}"]`); if (row) row.classList.add('sel');
+    if (!was && map) map.resize();
+  } else {
+    $$('.view').forEach(x => x.classList.toggle('on', x === v));
+    $('#pbody').scrollTop = 0;
+    if (snap === 0) setSnap(1);
+  }
   if (mapReady) {
     map.getSource('sel').setData(pointFC(o));
     if (fly) map.easeTo({ center: [o.lon, o.lat], zoom: Math.max(map.getZoom(), 13), padding: mapPad(), duration: 700 });
@@ -172,6 +181,12 @@ function openFiche(n, fly = true) {
 function closeFiche() {
   ficheN = null;
   if (mapReady) map.getSource('sel').setData(pointFC());
+  if (isDesk()) {
+    document.body.classList.remove('detail-open');
+    $$('#list .row.sel').forEach(r => r.classList.remove('sel'));
+    if (map) map.resize();
+    return;
+  }
   showTab(tab, true);
 }
 
@@ -268,8 +283,8 @@ function renderStats() {
 
 /* ---------------- Onglets ---------------- */
 function showTab(t, restore = false) {
-  tab = t; ficheN = null;
-  if (mapReady) map.getSource('sel').setData(pointFC());
+  tab = t;
+  if (!isDesk()) { ficheN = null; if (mapReady) map.getSource('sel').setData(pointFC()); }
   $$('.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
   $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t));
   if (t === 'cart') renderCart();
@@ -435,6 +450,9 @@ function initSheet() {
 /* ---------------- Mise en page ---------------- */
 function layout() {
   const top = $('#top'), panel = $('#panel'), zones = $('#zones');
+  const vf = $('#v-fiche');
+  if (isDesk()) { if (vf.parentElement !== $('#detail')) $('#detail').appendChild(vf); }
+  else if (vf.parentElement !== $('#pbody')) { $('#pbody').appendChild(vf); document.body.classList.remove('detail-open'); }
   if (isDesk()) {
     if (top.parentElement !== panel) panel.insertBefore(top, panel.firstChild);
     if (zones.parentElement !== document.body) document.body.appendChild(zones);
@@ -515,7 +533,7 @@ function bind() {
 
 async function main() {
   try {
-    const r = await fetch('data/offres.json?v=6', { cache: 'no-cache' });
+    const r = await fetch('data/offres.json?v=7', { cache: 'no-cache' });
     OFFRES = await r.json();
   } catch (e) { $('#count').textContent = 'Erreur de chargement des données'; return; }
   TOTAL = OFFRES.length;
