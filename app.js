@@ -32,6 +32,8 @@ const store = {
 
 let OFFRES = [], BY = new Map(), filtered = [], TOTAL = 0;
 let savedScroll = 0;
+let CPT = null; // compteurs GEFIRA : { releve, date_gefira, compteurs: {n: nb} }
+
 let cart = [], sortKey = 'ville', statsAll = true, tab = 'list', ficheN = null;
 let map, popup = null, mapReady = false, allBounds = null;
 const isDesk = () => window.matchMedia('(min-width:900px)').matches;
@@ -101,23 +103,56 @@ function openPop(btn) {
 }
 function closePop() { $('#pop').hidden = true; $('#pop').dataset.dim = ''; }
 
+/* ---------------- Demande (compteurs GEFIRA) ---------------- */
+const nb = o => (CPT && CPT.compteurs[o.n] != null) ? CPT.compteurs[o.n] : null;
+let DIST = []; // valeurs triées sur l'ensemble des offres
+function median(a) { if (!a.length) return 0; const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }
+function prepDist() { DIST = OFFRES.map(nb).filter(x => x != null).sort((a, b) => a - b); }
+function rel(o) {
+  const c = nb(o); if (c == null || !DIST.length) return null;
+  const below = DIST.filter(x => x < c).length, eq = DIST.filter(x => x === c).length;
+  const pctl = Math.round((below + eq / 2) / DIST.length * 100);
+  const med = median(DIST), moy = DIST.reduce((a, b) => a + b, 0) / DIST.length;
+  const niveau = pctl >= 80 ? ['très demandée', 'd5'] : pctl >= 60 ? ['demandée', 'd4'] : pctl >= 40 ? ['dans la moyenne', 'd3'] : pctl >= 20 ? ['peu demandée', 'd2'] : ['très peu demandée', 'd1'];
+  return { c, pctl, med, moy, niveau, rang: DIST.filter(x => x > c).length + 1 };
+}
+const hfmt = iso => { try { const d = new Date(iso); return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' }) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h '); } catch (e) { return ''; } };
+async function loadCPT() {
+  try {
+    const r = await fetch('data/compteurs.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const j = await r.json();
+    if (!j || !j.compteurs) return;
+    const changed = !CPT || CPT.releve !== j.releve;
+    CPT = j; prepDist();
+    if (changed) {
+      $('#cptinfo').innerHTML = `👥 Choix GEFIRA relevés le ${esc(hfmt(j.releve))}`;
+      $('#cptinfo').hidden = false;
+      if (!$('[data-sort="demande"]')) { const b = document.createElement('button'); b.dataset.sort = 'demande'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false'); b.textContent = 'Demande'; $('.seg').appendChild(b); }
+      renderList(); if (tab === 'stats') renderStats(); if (ficheN != null) openFiche(ficheN, false);
+    }
+  } catch (e) { }
+}
+
 /* ---------------- Liste ---------------- */
 const sorters = {
   ville: (a, b) => a.ville.localeCompare(b.ville, 'fr') || a.struct.localeCompare(b.struct, 'fr'),
   min: (a, b) => a.min.localeCompare(b.min, 'fr') || a.ville.localeCompare(b.ville, 'fr'),
-  univ: (a, b) => a.univ.localeCompare(b.univ, 'fr') || a.ville.localeCompare(b.ville, 'fr')
+  univ: (a, b) => a.univ.localeCompare(b.univ, 'fr') || a.ville.localeCompare(b.ville, 'fr'),
+  demande: (a, b) => (nb(b) ?? -1) - (nb(a) ?? -1) || a.ville.localeCompare(b.ville, 'fr')
 };
 function addBtn(o) {
   const i = cart.indexOf(o.n);
   return i < 0 ? `<button class="addbtn" data-add="${o.n}" aria-label="Ajouter au panier" title="Ajouter au panier">+</button>`
     : `<button class="addbtn in" data-add="${o.n}" aria-label="Retirer du panier (rang ${i + 1})" title="Dans le panier – rang ${i + 1}"><span>${i + 1}</span></button>`;
 }
+function demBadge(o) { const r = rel(o); return r ? ` · <span class="dem ${r.niveau[1]}" title="${r.c} élève${r.c > 1 ? 's' : ''} l'ont dans leurs vœux · ${r.niveau[0]}">👥 ${r.c}</span>` : ''; }
 function renderList() {
   const l = [...filtered].sort(sorters[sortKey]);
   $('#list').innerHTML = l.length ? l.map(o => `<li class="row${o.n === ficheN && isDesk() ? ' sel' : ''}" data-n="${o.n}">
     <span class="dot" style="--c:${ucol(o.univ)}"></span>
     <div class="rmain"><div class="robj">${esc(o.objet)}</div><div class="rsub">${esc(o.struct)}</div>
-    <div class="rmeta">${esc(o.ville)} (${esc(o.dcode)}) · ${esc(o.sig)}</div></div>${addBtn(o)}</li>`).join('')
+    <div class="rmeta">${esc(o.ville)} (${esc(o.dcode)}) · ${esc(o.sig)}${demBadge(o)}</div></div>${addBtn(o)}</li>`).join('')
     : '<li class="empty">Aucune offre ne correspond à ces critères.</li>';
 }
 
@@ -127,6 +162,14 @@ function section(title, body, open) {
   return `<details${open ? ' open' : ''}><summary>${title}</summary>${t ? `<p class="txt">${esc(t)}</p>` : '<p class="txt na">Non renseigné.</p>'}</details>`;
 }
 function rememberScroll() { if (!$('#v-fiche').classList.contains('on')) savedScroll = $('#pbody').scrollTop; }
+function demandeBloc(o) {
+  const r = rel(o); if (!r) return '';
+  const vs = r.c > r.med ? `${(r.c / Math.max(r.med, 0.5)).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} fois la médiane` : r.c < r.med ? 'en dessous de la médiane' : 'égal à la médiane';
+  return `<div class="dembloc ${r.niveau[1]}"><div class="dl1"><b>👥 ${r.c} élève${r.c > 1 ? 's' : ''}</b> l'ont dans leurs vœux · <b>${r.niveau[0]}</b></div>
+    <div class="dbar"><i style="left:${r.pctl}%"></i></div>
+    <div class="dl2">Plus demandée que ${r.pctl} % des offres · ${r.rang}<sup>e</sup> sur ${DIST.length} · médiane ${String(r.med).replace('.', ',')} (${vs})</div>
+    <div class="dl3">Relevé GEFIRA du ${esc(hfmt(CPT.releve))}. Un élève compte quel que soit le rang de son vœu ; l'affectation n'est pas au premier arrivé.</div></div>`;
+}
 function openFiche(n, fly = true) {
   const o = BY.get(n); if (!o) return;
   rememberScroll();
@@ -150,6 +193,7 @@ function openFiche(n, fly = true) {
     <div class="fville">📍 ${esc(o.ville)} (${esc(o.dcode)}) · ${esc(o.min)}</div>
     <div class="tags">${tags}</div>
     <button class="btn wide ${ri < 0 ? 'pri' : 'sec'}" data-add="${o.n}">${ri < 0 ? 'Ajouter au panier' : `Dans le panier (rang ${ri + 1}) – retirer`}</button>
+    ${demandeBloc(o)}
     <div style="height:12px"></div>
     ${section('Contexte', o.ctx, true)}
     ${section('Attendus (missions, livrables)', o.att, true)}
@@ -275,6 +319,19 @@ function bars(rows, tot, col) {
   const max = Math.max(1, ...rows.map(r => r[1]));
   return rows.map(([l, c]) => `<div class="br"><span class="l" title="${esc(l)}">${esc(l)}</span><span class="v">${c} <small>· ${pct(c, tot)}</small></span><span class="t"><i style="width:${c / max * 100}%;--c:${col ? col(l) : 'var(--acc)'}"></i></span></div>`).join('');
 }
+function statsDemande(L) {
+  if (!CPT) return '';
+  const v = L.map(nb).filter(x => x != null).sort((a, b) => a - b); if (!v.length) return '';
+  const tot = v.reduce((a, b) => a + b, 0), moy = tot / v.length, med = median(v), zero = v.filter(x => x === 0).length;
+  const f = x => x.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+  const tr = [['0', x => x === 0], ['1 à 2', x => x >= 1 && x <= 2], ['3 à 5', x => x >= 3 && x <= 5], ['6 à 10', x => x >= 6 && x <= 10], ['11 à 20', x => x >= 11 && x <= 20], ['plus de 20', x => x > 20]].map(([l, t]) => [l + ' élève' + (l === '0' || l.startsWith('1 à') ? '' : 's'), v.filter(t).length]);
+  const top = [...L].filter(o => nb(o) != null).sort((a, b) => nb(b) - nb(a)).slice(0, 10).map(o => `<div class="br" data-open="${o.n}" style="cursor:pointer"><span class="l" title="${esc(o.objet)}">${esc(o.objet)}</span><span class="v">${nb(o)}</span><span class="t"><i style="width:${nb(o) / Math.max(1, v[v.length - 1]) * 100}%;--c:#b45309"></i></span></div>`).join('');
+  return `<h3 class="sh">Demande (choix GEFIRA, relevé du ${esc(hfmt(CPT.releve))})</h3>
+  <div class="kpis"><div><b>${tot}</b><span>choix au total</span></div><div><b>${f(moy)}</b><span>moyenne par offre</span></div><div><b>${f(med)}</b><span>médiane</span></div><div><b>${zero}</b><span>offre${zero > 1 ? 's' : ''} sans choix</span></div></div>
+  <h3 class="sh">Répartition des offres selon le nombre de choix</h3>${bars(tr, v.length, () => '#b45309')}
+  <h3 class="sh">Les 10 offres les plus choisies</h3>${top}
+  <p class="note">Un élève compte quel que soit le rang de son vœu (du 1<sup>er</sup> au 30<sup>e</sup>). L'affectation n'est pas au premier arrivé : la DES cherche la combinaison qui place le plus d'élèves.</p>`;
+}
 function renderStats() {
   const L = statsAll ? OFFRES : filtered, n = L.length;
   const shares = [['Permis B exigé', L.filter(o => yes(o.permis)).length], ['Logement disponible', L.filter(o => yes(o.logt)).length], ['Adapté RQTH', L.filter(o => yes(o.rqth)).length]];
@@ -284,7 +341,7 @@ function renderStats() {
   <h3 class="sh">Ministères</h3>${bars(countBy(L, o => [o.min]), n)}
   <h3 class="sh">Top 10 des départements</h3>${bars(countBy(L, o => [`${o.dep} (${o.dcode})`]).slice(0, 10), n)}
   <h3 class="sh">Axes de formation <small>(plusieurs par offre)</small></h3>${bars(countBy(L, o => o.axes.split('|').map(s => s.trim()).filter(Boolean)), n)}
-  <h3 class="sh">Conditions</h3>${bars(shares, n, () => '#0f766e')}` : '<p class="empty">Aucune offre filtrée.</p>'}`;
+  <h3 class="sh">Conditions</h3>${bars(shares, n, () => '#0f766e')}${statsDemande(L)}` : '<p class="empty">Aucune offre filtrée.</p>'}`;
 }
 
 /* ---------------- Onglets ---------------- */
@@ -512,7 +569,7 @@ function bind() {
   $('#bannerclose').addEventListener('click', () => banner(false));
   $('#infobtn').addEventListener('click', () => banner(true));
   $$('.tabs [data-tab]').forEach(b => b.addEventListener('click', () => { showTab(b.dataset.tab); if (!isDesk() && snap === 0) setSnap(1); }));
-  $$('.seg [data-sort]').forEach(b => b.addEventListener('click', () => { sortKey = b.dataset.sort; $$('.seg [data-sort]').forEach(x => x.setAttribute('aria-checked', x === b)); renderList(); }));
+  $('.seg').addEventListener('click', e => { const b = e.target.closest('[data-sort]'); if (!b) return; sortKey = b.dataset.sort; $$('.seg [data-sort]').forEach(x => x.setAttribute('aria-checked', x === b)); renderList(); });
   $('#legbtn').addEventListener('click', () => { const o = $('#legbody').hidden; $('#legbody').hidden = !o; $('#legbtn').setAttribute('aria-expanded', o); });
 
   const body = $('#pbody');
@@ -541,7 +598,7 @@ function bind() {
 
 async function main() {
   try {
-    const r = await fetch('data/offres.json?v=9', { cache: 'no-cache' });
+    const r = await fetch('data/offres.json?v=10', { cache: 'no-cache' });
     OFFRES = await r.json();
   } catch (e) { $('#count').textContent = 'Erreur de chargement des données'; return; }
   TOTAL = OFFRES.length;
@@ -552,5 +609,7 @@ async function main() {
   const bo = store.get('cs61.banner', true); $('#banner').hidden = !bo; $('#infobtn').hidden = bo;
   apply(); cartChanged(); initSheet(); layout();
   initMap();
+  loadCPT(); setInterval(loadCPT, 10 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadCPT(); });
 }
 main();
