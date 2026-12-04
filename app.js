@@ -110,8 +110,8 @@ function median(a) { if (!a.length) return 0; const m = a.length >> 1; return a.
 function prepDist() { DIST = OFFRES.map(nb).filter(x => x != null).sort((a, b) => a - b); }
 function rel(o) {
   const c = nb(o); if (c == null || !DIST.length) return null;
-  const below = DIST.filter(x => x < c).length, eq = DIST.filter(x => x === c).length;
-  const pctl = Math.round((below + eq / 2) / DIST.length * 100);
+  const below = DIST.filter(x => x < c).length, eq = Math.max(1, DIST.filter(x => x === c).length);
+  const pctl = Math.round(below / Math.max(1, DIST.length - eq) * 100); // part des autres offres qui ont moins de choix
   const med = median(DIST), moy = DIST.reduce((a, b) => a + b, 0) / DIST.length;
   const niveau = pctl >= 80 ? ['très demandée', 'd5'] : pctl >= 60 ? ['demandée', 'd4'] : pctl >= 40 ? ['dans la moyenne', 'd3'] : pctl >= 20 ? ['peu demandée', 'd2'] : ['très peu demandée', 'd1'];
   return { c, pctl, med, moy, niveau, rang: DIST.filter(x => x > c).length + 1 };
@@ -167,7 +167,7 @@ function demandeBloc(o) {
   const vs = r.c > r.med ? `${(r.c / Math.max(r.med, 0.5)).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} fois la médiane` : r.c < r.med ? 'en dessous de la médiane' : 'égal à la médiane';
   return `<div class="dembloc ${r.niveau[1]}"><div class="dl1"><b>👥 ${r.c} élève${r.c > 1 ? 's' : ''}</b> l'ont dans leurs vœux · <b>${r.niveau[0]}</b></div>
     <div class="dbar"><i style="left:${r.pctl}%"></i></div>
-    <div class="dl2">Plus demandée que ${r.pctl} % des offres · ${r.rang}<sup>e</sup> sur ${DIST.length} · médiane ${String(r.med).replace('.', ',')} (${vs})</div>
+    <div class="dl2">Plus demandée que ${r.pctl} % des autres offres · ${r.rang === 1 ? '1<sup>re</sup>' : r.rang + '<sup>e</sup>'} sur ${DIST.length} · médiane ${String(r.med).replace('.', ',')} (${vs})</div>
     <div class="dl3">Relevé GEFIRA du ${esc(hfmt(CPT.releve))}. Un élève compte quel que soit le rang de son vœu ; l'affectation n'est pas au premier arrivé.</div></div>`;
 }
 function openFiche(n, fly = true) {
@@ -598,7 +598,7 @@ function bind() {
 
 async function main() {
   try {
-    const r = await fetch('data/offres.json?v=10', { cache: 'no-cache' });
+    const r = await fetch('data/offres.json?v=11', { cache: 'no-cache' });
     OFFRES = await r.json();
   } catch (e) { $('#count').textContent = 'Erreur de chargement des données'; return; }
   TOTAL = OFFRES.length;
