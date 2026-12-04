@@ -215,7 +215,13 @@ function renderCart() {
   const n = cart.length, v = $('#v-cart');
   v.innerHTML = `<div class="gauge"><div class="gtxt"><span><b>${n}</b>/${MAXCART} offres</span><span>${n < MARK ? `encore ${MARK - n} pour atteindre 10` : 'repère de 10 atteint'}</span></div>
     <div class="gbar"><i style="width:${n / MAXCART * 100}%"></i><b class="mk"></b><span class="mkl">10</span></div></div>
-    <p class="note">Le panier est enregistré dans ce navigateur : il est propre à chaque appareil et n'est envoyé nulle part. Les vœux se saisissent uniquement dans GEFIRA.</p>
+    <div class="priv">🔒 <b>Votre panier reste sur cet appareil.</b> Il n'est envoyé nulle part : ni l'auteur du site ni personne d'autre ne peut le voir. Le site n'a ni serveur, ni compte, ni mesure d'audience. Conséquence : le panier est propre à chaque appareil et navigateur.
+      <details><summary>Comment le vérifier</summary><ol>
+        <li>Le code du site est public : <a href="https://github.com/victormonchalin/carte-stages-promo61" target="_blank" rel="noopener">github.com/victormonchalin/carte-stages-promo61</a>. Le panier est géré dans <code>app.js</code> (fonctions <code>saveCart</code> et <code>store</code>), qui l'écrit seulement dans le stockage local du navigateur.</li>
+        <li>Sur ordinateur : clic droit → « Inspecter » → onglet « Réseau », puis ajoutez ou déplacez une offre dans le panier : aucune requête ne part.</li>
+        <li>Toute modification du site reste visible et datée dans l'historique public du dépôt.</li>
+      </ol>Seuls GitHub (hébergement) et OpenFreeMap (fond de carte) reçoivent, comme pour tout site, l'adresse IP des visiteurs, jamais le contenu du panier. L'auteur n'a accès à aucune de ces données.</details></div>
+    <p class="note">Les vœux se saisissent uniquement dans GEFIRA, avant le 13/12 à minuit.</p>
     ${n ? `<ol id="cartlist">${cart.map((id, i) => { const o = BY.get(id); return `<li class="ci" data-n="${id}">
       <span class="handle" aria-label="Glisser pour déplacer">${grip}</span><span class="rk">${i + 1}</span>
       <div class="ct" data-open="${id}"><div class="a">N° ${esc(id)}</div><div class="b">${esc(o.objet)}</div><div class="c">${esc(o.struct)}</div></div>
@@ -535,7 +541,7 @@ function bind() {
 
 async function main() {
   try {
-    const r = await fetch('data/offres.json?v=8', { cache: 'no-cache' });
+    const r = await fetch('data/offres.json?v=9', { cache: 'no-cache' });
     OFFRES = await r.json();
   } catch (e) { $('#count').textContent = 'Erreur de chargement des données'; return; }
   TOTAL = OFFRES.length;

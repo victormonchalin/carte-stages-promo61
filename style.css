@@ -1,3 +1,7 @@
+@font-face{font-family:Inter;font-style:normal;font-weight:400;font-display:swap;src:url(lib/fonts/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Inter;font-style:normal;font-weight:500;font-display:swap;src:url(lib/fonts/inter-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Inter;font-style:normal;font-weight:600;font-display:swap;src:url(lib/fonts/inter-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Inter;font-style:normal;font-weight:700;font-display:swap;src:url(lib/fonts/inter-latin-700-normal.woff2) format('woff2')}
 :root{
   --acc:#1d4ed8;--acc-soft:#e8eefc;--ink:#0f172a;--mut:#64748b;--line:#e5e9f0;--bg:#fff;--soft:#f4f6fa;
   --r:14px;--sh:0 1px 2px rgba(15,23,42,.06),0 4px 16px rgba(15,23,42,.10);--sh2:0 8px 32px rgba(15,23,42,.18);
@@ -230,3 +234,11 @@ button{cursor:pointer;background:none;border:0;padding:0}
 }
 @media (min-width:900px) and (max-width:1279px){:root{--detail:380px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.priv{font-size:12.5px;background:#eefaf2;border:1px solid #cdeed8;color:#14532d;border-radius:10px;padding:8px 10px;margin:0 0 10px}
+.priv b{font-weight:600}
+.priv details{margin-top:6px}
+.priv summary{cursor:pointer;font-weight:600;color:#166534;min-height:32px;display:flex;align-items:center}
+.priv ol{margin:4px 0 6px;padding-left:18px}
+.priv li{margin:3px 0}
+.priv a{color:#166534;font-weight:600}
