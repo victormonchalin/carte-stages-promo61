@@ -162,6 +162,11 @@ function section(title, body, open) {
   return `<details${open ? ' open' : ''}><summary>${title}</summary>${t ? `<p class="txt">${esc(t)}</p>` : '<p class="txt na">Non renseigné.</p>'}</details>`;
 }
 function rememberScroll() { if (!$('#v-fiche').classList.contains('on')) savedScroll = $('#pbody').scrollTop; }
+function noteBloc(o) {
+  if (!o.note) return '';
+  const j = o.jum && BY.get(o.jum);
+  return `<div class="enote"><div class="enh">ℹ️ Précision</div><p>${esc(o.note)}</p>${j ? `<button class="enlink" data-open="${esc(o.jum)}">Voir l'autre fiche (n° ${esc(o.jum)}) →</button>` : ''}</div>`;
+}
 function demandeBloc(o) {
   const r = rel(o); if (!r) return '';
   const vs = r.c > r.med ? `${(r.c / Math.max(r.med, 0.5)).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} fois la médiane` : r.c < r.med ? 'en dessous de la médiane' : 'égal à la médiane';
@@ -193,6 +198,7 @@ function openFiche(n, fly = true) {
     <div class="fville">📍 ${esc(o.ville)} (${esc(o.dcode)}) · ${esc(o.min)}</div>
     <div class="tags">${tags}</div>
     <button class="btn wide ${ri < 0 ? 'pri' : 'sec'}" data-add="${o.n}">${ri < 0 ? 'Ajouter au panier' : `Dans le panier (rang ${ri + 1}) – retirer`}</button>
+    ${noteBloc(o)}
     ${demandeBloc(o)}
     <div style="height:12px"></div>
     ${section('Contexte', o.ctx, true)}
@@ -598,7 +604,7 @@ function bind() {
 
 async function main() {
   try {
-    const r = await fetch('data/offres.json?v=11', { cache: 'no-cache' });
+    const r = await fetch('data/offres.json?v=12', { cache: 'no-cache' });
     OFFRES = await r.json();
   } catch (e) { $('#count').textContent = 'Erreur de chargement des données'; return; }
   TOTAL = OFFRES.length;
